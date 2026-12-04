@@ -1,5 +1,10 @@
 # Braillix wire protocol — v1
 
+> **Scope:** This is the classroom app's pod contract, exercised with the virtual pod.
+> It does not document the wire format of the current tactile demo. That cell was driven
+> separately by the mechanism simulator over USB. Command framing and dot-to-bit mapping
+> must be adapted before the classroom app can drive it.
+
 The contract between the laptop and the hardware. It follows §4B and §7 of the hardware team's
 `SOFTWARE_TEAM_README` and fills in the parts that document left open.
 
@@ -8,7 +13,7 @@ Everything here is implemented three times, and all three are tested against the
 | Implementation | Where | Purpose |
 |---|---|---|
 | `SimTransport` | `app/src/transport/sim.ts` | The display with nothing plugged in. Always available. |
-| `WebSerialTransport` | `app/src/transport/webserial.ts` | A pod over USB. **Recommended for demos** — no network involved. |
+| `WebSerialTransport` | `app/src/transport/webserial.ts` | USB transport exercised with the virtual pod; not verified on the current tactile cell. |
 | `HttpPodTransport` | `app/src/transport/httppod.ts` | A pod over Wi-Fi, exactly as §7 describes. |
 | `tools/virtual-pod` | Node, zero dependencies | A pod that isn't there. Speaks both transports for real. |
 | `firmware/pod` | ESP32, Arduino C++ | The pod itself. Same verbs on both links. |

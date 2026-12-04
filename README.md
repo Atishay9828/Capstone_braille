@@ -1,16 +1,8 @@
 # Braillix
 
-Braillix is a refreshable braille cell. It shows one braille character at a time,
-and it changes that character on command. A single stepper motor moves all six
-dots. The parts are 3D printed. The controller is an ESP32.
-
-**Live mechanism simulator: https://mridulnegi2005.github.io/Capstone/**
-
-The simulator runs the real cam profile. It reads the same numbers as the CAD
-files. A motion that the printed cam cannot make is a motion the simulator cannot
-show.
-
----
+Braillix is a capstone project for accessible mathematics. It combines an offline-capable
+classroom app with a separately demonstrated, 3D-printed single-cell refreshable Braille display.
+The display uses an ESP32 and one stepper motor to move six dots through a 64-state cam.
 
 ## Live demos
 
@@ -19,31 +11,36 @@ show.
 | [<img src="frontend/docs/shots/board-hero.jpeg" alt="Screenshot of the Braillix classroom frontend" width="100%">](https://braillix.vercel.app) | [<img src="docs/img/mechanism.png" alt="3D render of the Braillix refreshable Braille cell mechanism" width="100%">](https://mridulnegi2005.github.io/Capstone/) |
 | [Open the live classroom app](https://braillix.vercel.app) | [Open the live hardware simulator](https://mridulnegi2005.github.io/Capstone/) |
 
-- **Backend API:** no public deployment is configured yet. Run it locally using the steps below;
-  its interactive documentation is available at `http://localhost:8000/docs` while it is running.
+## What works as of 5 December 2026
 
-The Vercel frontend and GitHub Pages simulator are separate deployments. The FastAPI service
-currently runs locally and is not required by the frontend's main lesson flow.
+| Component | Demonstrated or tested | Limits |
+| --- | --- | --- |
+| Classroom app | Typed, photographed and handwritten maths; teacher confirmation of recognised input; Nemeth maths, Grade 1 English, Bharati Hindi, speech and virtual Braille. Works offline after the first successful load and asset caching. | USB/Wi-Fi transport, physical-style navigation buttons and two-pod mirroring were exercised with virtual pods. The app does **not** drive the current physical cell. Handwritten Hindi and Grade 2 English contractions are unsupported. |
+| Mechanism simulator and tactile prototype | The separate mechanism simulator controlled the ESP32 over USB and the single cell displayed tactile letters. Dots returned without manual assistance in the demo. | No Hall sensor was fitted. The prototype needed repeated recalibration. Dot lift is nominally 0.5 mm; all 64 physical patterns, refresh timing, endurance and reader usability have not been verified. The exact demo firmware and simulator build were not recorded. |
+| Python API | Earlier FastAPI prototype with translation, OCR endpoints and in-memory WebSocket classroom sessions. | The submitted frontend does not use it. Its OCR tests used mocks, its cam HAL is unimplemented and database schema setup does not establish session persistence. |
+
+**Source repositories:** [Shaurya's classroom app](https://github.com/SHV27/braillix)
+([submitted revision](https://github.com/SHV27/braillix/commit/5206eab82770f22389fa305010f2a17b7466ddac)) and
+[Mridul's hardware and simulator](https://github.com/MridulNegi2005/Capstone)
+([reviewed hardware snapshot](https://github.com/MridulNegi2005/Capstone/tree/39cd3d1a4e034f84f92ae52f1b664c35c324d999)). This repository keeps
+the earlier imported copies. The hardware snapshot is a source reference, not proof of the
+exact firmware flashed to the demonstration unit or the version running on GitHub Pages.
+
+**Verification:** The 4 December classroom-app rerun passed **727/727 unit tests**, including
+**232 curriculum translation and readback cases across 27 topics**. The **101 browser journeys**
+are August evidence. These results do not measure OCR accuracy or reader usability.
+The earlier school visit provided qualitative concept feedback, not a test of the submitted app.
 
 ## Software components
 
-The software is split into a browser classroom app and a separately runnable Python API. Both
-connect to the same Braillix goal—turning lesson content into Braille—but they do not currently
-depend on each other for their main flows. The browser app performs its recognition and lesson
-translation locally; the API exposes independent translation, OCR, and classroom-session
-endpoints. The hardware and simulator live alongside them in this repository.
-
 ### Frontend classroom app (`frontend/`)
 
-The React and TypeScript app provides a teacher-facing lesson blackboard. Teachers can type,
-write, or photograph lesson content; inspect recognition and Braille readback; and send the
-result to a simulator, a USB-connected pod, or Wi-Fi pods. English and Hindi text, mathematical
-notation, speech, and multi-cell navigation are part of the browser app. Recognition and lesson
-translation run on-device after the needed assets have been downloaded, so the basic lesson flow
-does not require the Python API.
+The React and TypeScript app provides a teacher-facing lesson blackboard. The teacher can review
+recognised content before putting it on the board and use speech and virtual Braille to navigate
+the lesson. FormulaNet handles mathematical recognition and Tesseract.js handles printed English
+and Hindi. Recognition and lesson translation run locally after the required assets are cached.
 
-The frontend was imported with its commit history from
-[SHV27/braillix](https://github.com/SHV27/braillix). It uses Node.js 20.19 or newer. To run it:
+The frontend was imported with its commit history from [SHV27/braillix](https://github.com/SHV27/braillix/commit/5206eab82770f22389fa305010f2a17b7466ddac). It uses Node.js 20.19 or newer. To run it:
 
 ```bash
 cd frontend
@@ -57,7 +54,7 @@ Open the local URL printed by Vite (normally `http://localhost:5173`). For archi
 feature details, optional pod simulation, and all frontend commands, see
 [`frontend/README.md`](frontend/README.md) and [`frontend/ARCHITECTURE.md`](frontend/ARCHITECTURE.md).
 
-### Backend API (`backend/`)
+### Earlier backend prototype (`backend/`)
 
 The Python service is built with FastAPI. It provides:
 
@@ -66,7 +63,7 @@ The Python service is built with FastAPI. It provides:
 - Classroom sessions with teacher and student WebSocket connections.
 - A health endpoint and interactive API documentation.
 
-The API creates its SQLite database (`braillix.db`) when it starts. Translation depends on the
+SQLite schema initialisation is present, but classroom sessions in this prototype are kept in memory. Translation depends on the
 system `liblouis` library and its tables. On Linux or macOS, the setup helper installs that
 library, creates a virtual environment, and installs the Python dependencies:
 
@@ -87,25 +84,16 @@ unavailable. The setup helper currently supports Linux and macOS; on other syste
 
 ### Hardware and simulator
 
-The hardware path includes CAD, ESP32 firmware, the hardware abstraction layer, and the
-mechanism simulator in `cad/`, `firmware/`, `hal/`, and `sim/`. Its original history is preserved
-from [MridulNegi2005/Capstone](https://github.com/MridulNegi2005/Capstone). The browser app's
-protocol and hardware setup are documented in [`frontend/docs/PROTOCOL.md`](frontend/docs/PROTOCOL.md)
-and [`docs/`](docs/).
+This repository retains an earlier CAD, firmware and simulator import in `cad/`, `firmware/`,
+`hal/` and `sim/`. For the newer docked hardware, see [print files and CAD](https://github.com/MridulNegi2005/Capstone/tree/39cd3d1a4e034f84f92ae52f1b664c35c324d999/hardware),
+the [hardware design record](https://github.com/MridulNegi2005/Capstone/blob/39cd3d1a4e034f84f92ae52f1b664c35c324d999/docs/HARDWARE_DESIGN.md), and the [bench Wi-Fi firmware source](https://github.com/MridulNegi2005/Capstone/tree/39cd3d1a4e034f84f92ae52f1b664c35c324d999/firmware/bench_wifi)
+in Mridul's repository. The newer wiring uses an ESP32, PCA9306 level shifter, MCP23017 I/O expander,
+ULN2003 driver and 28BYJ-48 motor. Do not use the older direct-GPIO wiring below for that I²C build.
 
-## What the device does
-
-A braille character uses a cell of six dots. Each dot is up or down. Six dots give
-64 different patterns. A reader identifies the character by touch.
-
-Braillix raises and lowers those six dots on demand. A teacher sets a letter, and
-a student reads it. The device then changes to the next letter.
-
-Commercial refreshable braille displays cost between 2,000 and 6,000 US dollars.
-They use piezoelectric actuators. Each dot needs its own actuator, and each
-actuator is expensive. Braillix uses one motor and a shaped disc instead.
-
----
+The [classroom pod protocol](frontend/docs/PROTOCOL.md) is a separate interface from the
+demonstrated USB path. A future adapter must frame the expected serial command and map the
+app's dot bits to the device's track-state order; the inspected serial firmware converts that
+track state to the Gray-code cam slice itself.
 
 ## How the mechanism works
 
@@ -168,9 +156,8 @@ The cam, the firmware and the simulator all share this order. All three must agr
 
 ### Homing
 
-A magnet sits in the underside of the disc. A hall sensor sits in the base plate
-below it. The controller turns the disc until the sensor finds the magnet. That
-angle is position zero. The controller counts steps from there.
+The mechanical design allows a magnet and Hall sensor to establish the zero position.
+The demonstrated unit did not have the Hall sensor fitted and required repeated recalibration.
 
 ---
 
@@ -198,9 +185,9 @@ angle is position zero. The controller counts steps from there.
     |   +-- dxf/                    2D outlines
     |   +-- models/                 third-party component models
     |
-    +-- firmware/                   what runs on the board
+    +-- firmware/                   firmware snapshots
     |   +-- braille_cell/
-    |   |   +-- braille_cell.ino        the current sketch
+    |   |   +-- braille_cell.ino        legacy direct-GPIO sketch
     |   +-- breadboard_test/            earlier bring-up sketch
     |   +-- braille_mapping.py          text to dot patterns
     |   +-- braille_converter.py
@@ -286,22 +273,26 @@ useful:
 
 ---
 
-## Hardware
+## Legacy hardware reference
 
 | Part | Detail |
 |---|---|
 | Controller | ESP32 DevKit, 30 pins, USB-C |
 | Motor | 28BYJ-48 stepper, 5 V |
 | Driver | ULN2003 module |
-| Sensor | A3144 hall sensor, for homing |
+| Sensor option | A3144 Hall sensor for homing; not fitted on the demonstrated cell |
 | Power | 5 V supply, or the USB cable for a bench test |
 | Printed parts | PETG for the enclosure, resin for the cam and the linkages |
 
 ---
 
-## Build and run
+## Build and run the legacy local snapshot
 
-### 1. Connect the electronics
+These instructions refer to the older direct-GPIO prototype and browser simulator in
+this repository. For the newer docked hardware, use the upstream hardware guide linked above.
+The Hall wiring and automatic homing below apply only if that sensor is fitted.
+
+### 1. Connect the electronics (legacy direct-GPIO prototype)
 
 Disconnect all power first. Then make these connections.
 
@@ -426,8 +417,8 @@ Then open `http://localhost:8777/`.
 
 ---
 
-## Status
+## Next steps
 
-The mechanism is under test. The motor, the driver, the wiring and the character
-encoding all work. The cam and the linkages are in revision. The `docs/` directory
-records each open item, and each measurement that supports it.
+- Verify the classroom-to-cell adapter on the assembled hardware.
+- Make homing repeatable and record results for all 64 physical patterns.
+- Measure dot lift, refresh time and endurance, then evaluate reading with Braille users.

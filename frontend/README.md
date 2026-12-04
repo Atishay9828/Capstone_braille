@@ -1,16 +1,15 @@
-# Braillix — the teacher's blackboard, on a blind child's fingers
+# Braillix classroom app
 
-A maths teacher who only knows WhatsApp opens one screen that **is** a blackboard: she writes
-by hand, types, or photographs whatever she is teaching *right now* — full questions, worded
-problems, worked steps — and it lands on her student's refreshable braille cells, live and
-verified. In English and in Hindi. With no account, no server, no API key, and no network
-needed after the first load.
+The teacher can type, write or photograph a lesson, review the recognition result, and
+present it as virtual Braille and speech. The app can work offline after its assets are cached.
 
-**Live:** https://braillix.vercel.app
+**Live app:** https://braillix.vercel.app  
+**Upstream:** [SHV27/braillix](https://github.com/SHV27/braillix) ([submitted revision](https://github.com/SHV27/braillix/commit/5206eab82770f22389fa305010f2a17b7466ddac))
 
-This repository is the **software half** of the Braillix capstone. The hardware half (the
-ESP32 "brain pod" and the motorised "muscle cells") lives with the hardware team; this app
-drives it over the wire protocol in `docs/PROTOCOL.md`, and is complete without it.
+> The app's USB and Wi-Fi pod transports were exercised against a virtual pod, not the current
+> tactile prototype. The physical cell was demonstrated separately with [Mridul's mechanism
+> simulator](https://mridulnegi2005.github.io/Capstone/) over USB. See the
+> [capstone status](../README.md#what-works-as-of-5-december-2026) before connecting hardware.
 
 ## The team
 
@@ -33,7 +32,7 @@ Braillix is a capstone project built by:
 </p>
 
 <p align="center">
-  <img src="docs/shots/coverage-proof.jpeg" alt="The Help drawer proving the syllabus live on production: 232 of 232 curriculum lines translate and read back cleanly, across 27 topics, in about a second" width="900">
+  <img src="docs/shots/coverage-proof.jpeg" alt="The Help drawer proving the software curriculum check showing 232 translated and read-back cases across 27 topics" width="900">
 </p>
 
 The same blackboard, studio-grade at every size — a tablet held in class, and a phone held
@@ -46,7 +45,7 @@ sideways:
 </p>
 
 <p align="center">
-  <img src="docs/shots/mirror-two-pods.jpeg" alt="Two Wi-Fi pods of different sizes mirroring one lesson — the status strip reads 2 cells across 2 pods, showing the same — each child reading the same expression under their own fingers" width="900">
+  <img src="docs/shots/mirror-two-pods.jpeg" alt="Two virtual pods mirroring the same lesson in the emulator" width="900">
 </p>
 
 ## What a lesson looks like
@@ -61,43 +60,24 @@ beneath it, and a chalk tray with every symbol a school line needs always on scr
    stays faintly behind the typeset line.
 2. **Type it — like a message.** `2x + 3 = 11`, `sqrt(144)`, `1/2`, or a full Hindi question
    like `दो संख्याओं का योग 12 है` — Enter puts it on the board, on the cells, and in the
-   room aloud. The print preview and the dots track every keystroke.
+   room aloud. Here, the cells are virtual. The print preview and the dots track every keystroke.
 3. **Photograph it.** The camera grip reads an equation photo, or a full textbook question
    part by part — words by Tesseract (English + Hindi), maths by a 76 MB on-device formula
    model. Everything is read **on the laptop**, offline; nothing leaves the room.
-4. **The walk.** The pod's own Prev/Next buttons — or PageUp/PageDown, or the on-screen
-   arrows — walk the whole lesson: through the panes of a long line, then on to the next
-   line. On a one-cell display that walk is seamless; on forty cells it is the same walk.
+4. **Navigate the lesson.** Use PageUp/PageDown or the on-screen controls to page through
+   a line and move to the next one. Physical-style buttons and multi-pod mirrors were tested
+   with the virtual pod.
 
-## Why every dot can be trusted
+## Software verification
 
-- **Nothing recognised reaches the display without a human.** A recognised line cannot even
-  be *represented* as unconfirmed in the lesson store — the confirm gate is a TypeScript
-  type, tested with `@ts-expect-error`.
-- **Three independent proofs per expression:** Nemeth output from speech-rule-engine over
-  temml MathML; golden vectors checked against published tables; and a hand-rolled
-  **readback engine** that reconstructs the meaning from the dots alone — engines that never
-  saw the input — shown to the teacher as "MATCHES WHAT YOU TYPED".
-- **Uncertainty is said out loud.** Low-confidence scan parts are flagged "not sure — check
-  this"; a failed translation falls back to literal braille and says so; every optional
-  capability (recognition, speech, USB, pod, offline copy) publishes state · reason · fix.
-- **The build refuses to ship blind.** `app/scripts/assert-assets.mjs` fails the build if
-  the recognition model, the OCR language files, or the Nemeth tables are missing from the
-  artifact — a dead button is a build error, not a discovery.
-- **The syllabus is proven live, by anyone.** Help → "Prove the syllabus" walks all **232**
-  curriculum lines through the real pipeline in the browser and reads each back — arithmetic
-  to Bayes' theorem, classes 1–12, clean in about a second on the live site. The senior
-  classes are covered at full depth: sets and functions (`A union B`, `f: A -> B`),
-  combinatorics (`nCr = n!/(r!(n-r)!)`), the binomial theorem, inverse trigonometry, calculus
-  from limits to differential equations (`int u dv = uv - int v du`), vectors and matrices,
-  conditional probability (`P(A|B)`) — typed the way a teacher says them. The same evidence
-  on paper is `docs/ACCURACY.md`, regenerated by `npm run accuracy`.
-- **Many students, one lesson.** Several pods — of different sizes — can mirror the same
-  cells, each child reading under their own fingers; or chain into one wide display. Proven
-  against two protocol-accurate virtual pods (`docs/shots/mirror-two-pods.jpeg`).
-- **Scanning is fast enough to teach with.** Both recognisers warm in the background at app
-  start (the badge says so); press-to-result measured at ~1.25 s, where the cold path used
-  to cost 64 s.
+- Recognised input is reviewed before it enters the lesson. Low-confidence regions are flagged
+  and the app shows a literal Braille fallback when it cannot translate an expression.
+- The 4 December rerun passed **727/727 unit tests**, including **232 curriculum translation
+  and readback cases across 27 topics**. Help → “Prove the syllabus” runs those curriculum
+  cases in the browser; see [the example outputs](docs/ACCURACY.md).
+- **101/101 browser journeys** were recorded in August. The archived recognition timings
+  (~64 s cold and ~1.25 s after warm-up) compare two loading conditions on the test setup,
+  not a controlled OCR benchmark. These checks do not establish reader-validated accuracy.
 
 ## The codes
 
@@ -106,16 +86,12 @@ are **Grade-1 literary braille** in English and **Bharati Braille** for Hindi �
 carry all of them, with the boundary indicators emitted by the translator. Sources for both
 tables are cited inline in `app/src/core/`.
 
-## Hardware, discovered never assumed
+## Simulator and pod interfaces
 
-The cell count comes from an I2C scan reported by the pod (`GET /chain`) — the software has
-no literal cell count anywhere, including the simulator. One `Transport` interface, three
-implementations (simulator, Web Serial USB, Wi-Fi pods), one shared conformance test suite.
-`npm run pod` starts a zero-dependency virtual pod that speaks the entire protocol —
-including nav buttons and multi-pod layout — so integration day starts from working, not
-from hope. Cam bit order, cell direction and home position are runtime configuration with a
-ten-second calibration screen, because the handoff document flags them as the likeliest
-mismatch.
+The app supports a virtual display, Web Serial and HTTP pod transports. `npm run pod`
+starts a virtual pod for exercising connection discovery, buttons and multiple displays.
+The app's configurable bit mapping is only part of the physical integration: the demonstrated
+cell also needs a different command format. The app-to-cell link has not been verified.
 
 ## Run it
 
